@@ -53,7 +53,8 @@ function convertHexToOklchString(hexColor: string): string | null {
       cleanHex = '#' + cleanHex;
     }
     
-    if (!/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/.test(cleanHex)) {
+    // #rgb | #rrggbb | #rgba | #rrggbbaa
+    if (!/^#([A-Fa-f0-9]{3}|[A-Fa-f0-9]{4}|[A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$/.test(cleanHex)) {
       return null;
     }
     
@@ -63,12 +64,13 @@ function convertHexToOklchString(hexColor: string): string | null {
       return null;
     }
     
-    const { l, c, h } = oklchColor;
+    const { l, c, h, alpha } = oklchColor;
     const lightness = (l * 100).toFixed(2);
     const chroma = c.toFixed(4);
     const hue = h ? h.toFixed(1) : '0';
+    const alphaPart = alpha !== undefined && alpha < 1 ? ` / ${alpha}` : '';
     
-    return `oklch(${lightness}% ${chroma} ${hue})`;
+    return `oklch(${lightness}% ${chroma} ${hue}${alphaPart})`;
   } catch (error) {
     return null;
   }
