@@ -27,17 +27,37 @@ export function activate(context: vscode.ExtensionContext) {
       return;
     }
     
-    const selection = editor.selection;
-    const selectedText = editor.document.getText(selection);
+    const selections = editor.selections;
+    const replacements: { range: vscode.Range; text: string }[] = [];
+    const invalid: vscode.Range[] = [];
     
-    if (selectedText) {
+    for (const selection of selections) {
+      const selectedText = editor.document.getText(selection).trim();
+      if (!selectedText) continue;
+      
       const oklchColor = convertHexToOklchString(selectedText);
       if (oklchColor) {
-        editor.edit(editBuilder => {
-          editBuilder.replace(selection, oklchColor);
-        });
+        replacements.push({ range: selection, text: oklchColor });
       } else {
-        vscode.window.showErrorMessage('Selected text is not a valid hex color code');
+        invalid.push(selection);
+      }
+    }
+    
+    if (invalid.length > 0 && replacements.length === 0) {
+      vscode.window.showErrorMessage('Selected text is not a valid hex color code');
+      return;
+    }
+    
+    if (replacements.length > 0) {
+      // Replace from end to start so ranges stay valid
+      replacements.sort((a, b) => b.range.start.compareTo(a.range.start));
+      editor.edit(editBuilder => {
+        for (const { range, text } of replacements) {
+          editBuilder.replace(range, text);
+        }
+      });
+      if (invalid.length > 0) {
+        vscode.window.showWarningMessage(`${invalid.length} selection(s) skipped (invalid hex)`);
       }
     }
   });
